@@ -1,0 +1,1 @@
+export default function StoreProductPage() { return <div>Store Product</div> }

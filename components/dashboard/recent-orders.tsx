@@ -1,0 +1,1 @@
+export function RecentOrders() { return <div>Recent Orders</div> }

@@ -1,0 +1,1 @@
+export function BulkUpload() { return <div>Bulk Upload</div> }

@@ -1,0 +1,1 @@
+export function PaymentModal() { return <div>Payment Modal</div> }

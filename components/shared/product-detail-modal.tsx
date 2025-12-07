@@ -17,30 +17,24 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Upload, X } from "lucide-react"
 
-interface Product {
-  id: string
-  name: string
-  sku?: string
-  price: number
-  quantity: number
-  category: string
-  image?: string
-  status?: string
-}
+import { Product } from "@/types/product"
 
 interface ProductDetailModalProps {
   product: Product | null
   open: boolean
   onOpenChange: (open: boolean) => void
   onSave?: (product: Partial<Product>) => void
+  onDelete?: (id: string) => void
 }
 
-export function ProductDetailModal({ product, open, onOpenChange, onSave }: ProductDetailModalProps) {
+export function ProductDetailModal({ product, open, onOpenChange, onSave, onDelete }: ProductDetailModalProps) {
   const [images, setImages] = React.useState<string[]>(["/placeholder.svg?height=100&width=100"])
   const [variants, setVariants] = React.useState([
     { size: "Small", color: "Black", sku: "VAR-001", price: 49.99, quantity: 20 },
   ])
   const [activeTab, setActiveTab] = React.useState("basic")
+
+
 
   // Form state
   const [name, setName] = React.useState(product?.name || "")
@@ -48,6 +42,9 @@ export function ProductDetailModal({ product, open, onOpenChange, onSave }: Prod
   const [category, setCategory] = React.useState(product?.category || "")
   const [price, setPrice] = React.useState(product?.price?.toString() || "")
   const [quantity, setQuantity] = React.useState(product?.quantity?.toString() || "")
+  const [description, setDescription] = React.useState(product?.description_en || "")
+  const [cost, setCost] = React.useState(product?.cost?.toString() || "")
+  const [lowStockThreshold, setLowStockThreshold] = React.useState(product?.low_stock_threshold?.toString() || "")
 
   const handleSave = () => {
     if (onSave) {
@@ -58,7 +55,9 @@ export function ProductDetailModal({ product, open, onOpenChange, onSave }: Prod
         price: parseFloat(price) || 0,
         quantity: parseInt(quantity) || 0,
         image: images[0],
-        status: "active"
+        status: "active",
+        cost: parseInt(cost) || 0,
+        description_en: description,
       })
     }
     onOpenChange(false)
@@ -142,7 +141,7 @@ export function ProductDetailModal({ product, open, onOpenChange, onSave }: Prod
 
             <div className="space-y-2">
               <Label htmlFor="description">Description</Label>
-              <Textarea id="description" placeholder="Enter product description" rows={5} />
+              <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Enter product description" rows={5} />
             </div>
           </TabsContent>
 
@@ -161,7 +160,7 @@ export function ProductDetailModal({ product, open, onOpenChange, onSave }: Prod
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="cost">Cost per item</Label>
-                <Input id="cost" type="number" step="0.01" placeholder="0.00" />
+                <Input id="cost" value={cost} onChange={(e) => setCost(e.target.value)} type="number" step="0.01" placeholder="0.00" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="profit">Profit</Label>
@@ -192,7 +191,7 @@ export function ProductDetailModal({ product, open, onOpenChange, onSave }: Prod
               </div>
               <div className="space-y-2">
                 <Label htmlFor="low-stock">Low Stock Threshold</Label>
-                <Input id="low-stock" type="number" placeholder="10" />
+                <Input id="low-stock" value={lowStockThreshold} onChange={(e) => setLowStockThreshold(e.target.value)} type="number" placeholder="10" />
               </div>
             </div>
 
@@ -252,11 +251,20 @@ export function ProductDetailModal({ product, open, onOpenChange, onSave }: Prod
           </TabsContent>
         </Tabs>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button onClick={handleSave}>{product ? "Save Changes" : "Add Product"}</Button>
+        <DialogFooter className="sm:justify-between">
+          <div className="flex items-center gap-2">
+            {product && onDelete && (
+              <Button variant="destructive" onClick={() => onDelete(product.id)}>
+                Delete Product
+              </Button>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSave}>{product ? "Save Changes" : "Add Product"}</Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

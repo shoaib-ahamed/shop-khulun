@@ -10,7 +10,7 @@ export async function GET(
         const { tenant } = await params;
                     // TEMPORARY: Disable auth check for demo
             // const authHeader = request.headers.get('authorization');
-                    // const token = authHeader?.replace('Bearer ', '');
+            //         const token = authHeader?.replace('Bearer ', '');
 
             // if (!token) {
             //     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -21,16 +21,25 @@ export async function GET(
 
         const { data, error } = await supabase
             .from('products')
-            .select('id, name, quantity, low_stock_threshold')
+            .select('id, name_en, stock_quantity, low_stock_threshold')
             .eq('tenant_id', tenant)
-            .order('quantity', { ascending: true });
+            .order('stock_quantity', { ascending: true });
+
+        console.log({data})
 
         if (error) throw error;
 
-        // Categorize by stock level
-        const lowStock = data.filter(p => p.quantity <= p.low_stock_threshold);
-        const outOfStock = data.filter(p => p.quantity === 0);
-        const inStock = data.filter(p => p.quantity > p.low_stock_threshold);
+        // Categorize by stock level with null checks
+        const outOfStock = data.filter(p => p.stock_quantity === 0);
+        const lowStock = data.filter(p =>
+            p.stock_quantity > 0 &&
+            p.stock_quantity <= (p.low_stock_threshold || 10)
+        );
+        const inStock = data.filter(p =>
+            p.stock_quantity > (p.low_stock_threshold || 10)
+        );
+
+        console.log({outOfStock, lowStock, inStock})
 
         return NextResponse.json({
             low_stock: lowStock,

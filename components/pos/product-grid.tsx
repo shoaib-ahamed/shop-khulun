@@ -2,7 +2,8 @@
 
 import { useState } from "react"
 import { usePOSStore, type Product } from "@/lib/pos-store"
-import { useERPPOSProducts } from "@/hooks/erp/useERPPOS"
+import { useProducts } from "@/hooks/use-products"
+import { useTenant } from "@/context/tenant-context"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -17,6 +18,7 @@ const categories = [
 ]
 
 export function ProductGrid() {
+  const { tenantId } = useTenant()
   const { language, addToCart } = usePOSStore()
   const [search, setSearch] = useState("")
   const [category, setCategory] = useState("all")
@@ -25,9 +27,9 @@ export function ProductGrid() {
   const [tappedId, setTappedId] = useState<string | null>(null)
 
   // Fetch products using React Query
-  // Fetch products using PowerSync
-  const { data: productsData, isLoading } = useERPPOSProducts()
-  const products = (productsData as any[]) || []
+  const { data: productsResponse, isLoading } = useProducts(tenantId!)
+  const allProducts = productsResponse?.products || []
+  const products = (allProducts as any[]) || []
 
   // Map API products to POS products (adapting types)
   const posProducts: Product[] = products.map(p => ({

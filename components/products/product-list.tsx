@@ -42,6 +42,9 @@ export function ProductList({ tenantId, showOfflineIndicator = true }: ProductLi
 
   const products = searchQuery ? searchResults?.products || [] : data?.products || [];
 
+
+  console.log({products})
+
   const handleStockUpdate = async (productId: string, newStock: number) => {
     try {
       await updateProduct.mutateAsync({

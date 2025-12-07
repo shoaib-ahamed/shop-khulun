@@ -83,7 +83,7 @@ export function OfflineSyncStatus() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 w-96">
+    <div className="fixed bottom-20 left-4 right-4 z-50 md:left-auto md:bottom-4 md:right-4 md:w-96">
       <Card className="shadow-lg">
         <CardContent className="p-4">
           <button

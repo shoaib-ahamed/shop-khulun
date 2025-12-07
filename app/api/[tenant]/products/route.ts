@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createSupabaseServerClient, getUserWithTenant } from '@/app/lib/supabase-server';
+import { createSupabaseServerClient } from '@/app/lib/supabase-server';
 import { createApiError, ErrorCode, parseApiError } from '@/lib/api-errors';
+import { requireAuth } from '@/app/lib/auth-middleware';
 
 // GET all products
 export async function GET(
@@ -10,39 +11,10 @@ export async function GET(
     try {
         const { tenant } = await params;
 
-        // Get and verify auth token
-        const authHeader = request.headers.get('authorization');
-        const token = authHeader?.replace('Bearer ', '');
+        console.log('From products route:', tenant);
 
-        if (!token) {
-            const error = createApiError(
-                ErrorCode.UNAUTHORIZED,
-                'Authentication required',
-                null,
-                `/api/${tenant}/products`
-            );
-            return NextResponse.json({ error }, { status: 401 });
-        }
-
-        // Verify user and tenant
-        let user;
-        try {
-            user = await getUserWithTenant(token);
-        } catch (error: any) {
-            const apiError = parseApiError(error, 401, `/api/${tenant}/products`);
-            return NextResponse.json({ error: apiError }, { status: 401 });
-        }
-
-        // Verify tenant match
-        if (user.tenant_id !== tenant) {
-            const error = createApiError(
-                ErrorCode.FORBIDDEN,
-                'Access denied: tenant mismatch',
-                { userTenant: user.tenant_id, pathTenant: tenant },
-                `/api/${tenant}/products`
-            );
-            return NextResponse.json({ error }, { status: 403 });
-        }
+        // Verify auth
+        const { user, token } = await requireAuth(request, tenant);
 
         const supabase = createSupabaseServerClient(token);
         const { searchParams } = new URL(request.url);
@@ -55,16 +27,14 @@ export async function GET(
         let query = supabase
             .from('products')
             .select('*, categories(name_en)', { count: 'exact' })
-            .eq('tenant_id', tenant)
-            .range((page - 1) * limit, page * limit - 1);
+            .eq('tenant_id', tenant);
 
-
-        // console.log('Query:', query);
-
+        // Apply search filter
         if (search) {
             query = query.ilike('name_en', `%${search}%`);
         }
 
+        // Apply category filter (by UUID or name)
         if (category) {
             const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(category);
             if (isUuid) {
@@ -74,9 +44,11 @@ export async function GET(
             }
         }
 
-        const { data, error, count } = await query;
+        // Apply pagination after filters
+        query = query.range((page - 1) * limit, page * limit - 1);
 
-        console.log('Data:', data);
+        const { data, error, count } = await query;
+        // console.log('Data:', data);
 
         if (error) throw error;
 
@@ -86,9 +58,11 @@ export async function GET(
             name: p.name_en,
             quantity: p.stock_quantity,
             category: p.categories?.name_en || p.category_id,
-            image: p.thumbnail_url,
+            image: p.images?.[0] ?? null,
             status: p.is_active ? 'active' : 'inactive',
         })) || [];
+
+        // console.log('Mapped Products:', mappedProducts);
 
         return NextResponse.json({
             products: mappedProducts,
@@ -111,41 +85,12 @@ export async function POST(
     try {
         const { tenant } = await params;
 
-        // Get and verify auth token
-        const authHeader = request.headers.get('authorization');
-        const token = authHeader?.replace('Bearer ', '');
+        console.log("fron product post :", tenant)
 
-        if (!token) {
-            const error = createApiError(
-                ErrorCode.UNAUTHORIZED,
-                'Authentication required',
-                null,
-                `/api/${tenant}/products`
-            );
-            return NextResponse.json({ error }, { status: 401 });
-        }
+        console.log("from route", { tenant })
 
-        console.log('Token:', token);
-
-        // Verify user and tenant
-        let user;
-        try {
-            user = await getUserWithTenant(token);
-        } catch (error: any) {
-            const apiError = parseApiError(error, 401, `/api/${tenant}/products`);
-            return NextResponse.json({ error: apiError }, { status: 401 });
-        }
-
-        // Verify tenant match
-        if (user.tenant_id !== tenant) {
-            const error = createApiError(
-                ErrorCode.FORBIDDEN,
-                'Access denied: tenant mismatch',
-                { userTenant: user.tenant_id, pathTenant: tenant },
-                `/api/${tenant}/products`
-            );
-            return NextResponse.json({ error }, { status: 403 });
-        }
+        // Verify auth
+        const { user, token } = await requireAuth(request, tenant);
 
         console.log('User after verification:', user);
 
@@ -206,7 +151,7 @@ export async function POST(
                     sku: sku,
                     is_active: isActive,
                     category_id: categoryId,
-                    image_url: image,
+                    images: image ? [image] : [],
                     display_order: 0,
                     view_count: 0,
                     purchase_count: 0,

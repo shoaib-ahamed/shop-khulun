@@ -10,6 +10,9 @@ import { DashboardSkeleton } from "@/components/shared/loading-skeleton"
 import { ErrorState } from "@/components/shared/error-state"
 import { useInventoryStats, useLowStockProducts } from "@/hooks/use-inventory"
 import { useTenant } from "@/context/tenant-context"
+import { Label } from "@radix-ui/react-label"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 
 // Fallback data for when API is not yet connected
 const fallbackStockMovement = [
@@ -52,8 +55,11 @@ export default function InventoryPage() {
     )
   }
 
+
+  console.log(inventoryStats)
+
   // Use API data if available, otherwise fallbacks
-  const stockMovement = inventoryStats?.data?.stockMovements || fallbackStockMovement
+  const stockMovement = inventoryStats?.inStock || fallbackStockMovement
   const lowStockProducts = inventoryStats?.data?.lowStockProducts || fallbackLowStockProducts
   const stockValueByCategory = inventoryStats?.data?.stockValueByCategory || fallbackStockValueByCategory
 
@@ -196,7 +202,7 @@ export default function InventoryPage() {
                   {stockMovement.map((movement, index) => (
                     <div key={index} className="flex items-center justify-between rounded-lg border border-border p-3">
                       <div>
-                        <p className="font-medium">{movement.product}</p>
+                        <p className="font-medium">{movement.product} asdasd</p>
                         <p className="text-sm text-muted-foreground">{movement.reason}</p>
                       </div>
                       <div className="text-right">

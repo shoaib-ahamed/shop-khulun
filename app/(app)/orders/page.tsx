@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useERPOrders, useERPUpdateOrderStatus } from "@/hooks/erp/useERPOrders"
+import { useOrders, useUpdateOrder } from "@/hooks/use-orders"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
@@ -22,6 +22,7 @@ import { TableRowSkeleton } from "@/components/shared/loading-skeleton"
 import { ErrorState } from "@/components/shared/error-state"
 import { EmptyState } from "@/components/shared/empty-state"
 import { ShoppingCart } from "lucide-react"
+import { useTenant } from "@/context/tenant-context"
 
 const statusConfig = {
   pending: { label: "Pending", variant: "secondary" as const, color: "text-orange-500" },
@@ -38,26 +39,31 @@ const paymentIcons = {
 }
 
 export default function OrdersPage() {
+  const { tenantId } = useTenant()
   const [activeTab, setActiveTab] = React.useState("all")
   const [selectedOrders, setSelectedOrders] = React.useState<string[]>([])
   const [page, setPage] = React.useState(1)
 
-  // React Query hooks
-  // PowerSync hook
-  const { data: ordersData, isLoading, error } = useERPOrders()
-  const updateStatus = useERPUpdateOrderStatus()
+  // Use useOrders hook to fetch orders
+  const { data: ordersResponse, isLoading, error } = useOrders(tenantId!)
+  const updateOrder = useUpdateOrder()
 
-  const allOrders = (ordersData as any[]) || []
+  console.log({ordersResponse})
+
+  // Extract orders from response
+  const allOrders = ordersResponse?.orders || []
   const totalOrders = allOrders.length
   const orders = allOrders.slice((page - 1) * 10, page * 10)
   const totalPages = Math.ceil(totalOrders / 10)
+
+  console.log('Orders data:', { allOrders, isLoading, error })
 
   const toggleOrderSelection = (id: string) => {
     setSelectedOrders((prev) => (prev.includes(id) ? prev.filter((o) => o !== id) : [...prev, id]))
   }
 
   const handleStatusUpdate = async (id: string, newStatus: string) => {
-    await updateStatus.mutateAsync({ id, status: newStatus })
+    await updateOrder.mutateAsync({ tenantId: tenantId!, id, updates: { status: newStatus } })
   }
 
   const handleTabChange = (value: string) => {

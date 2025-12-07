@@ -46,7 +46,7 @@ export async function GET(
             name: data.name_en,
             quantity: data.stock_quantity,
             category: data.categories?.name_en || data.category_id,
-            image: data.image_url,
+            image: data.images?.[0] ?? null,
             status: data.is_active ? 'active' : 'inactive',
         };
 
@@ -68,12 +68,12 @@ export async function PUT(
     try {
         const { tenant, id } = await params;
         // TEMPORARY: Disable auth check for demo
-        // const authHeader = request.headers.get('authorization');
-        // const token = authHeader?.replace('Bearer ', '');
+        const authHeader = request.headers.get('authorization');
+        const token = authHeader?.replace('Bearer ', '');
 
-        // if (!token) {
-        //     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        // }
+        if (!token) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
 
         // Demo mode - no auth required
         const supabase = createSupabaseServerClient();
@@ -81,6 +81,8 @@ export async function PUT(
 
         // Map frontend fields to DB columns
         const { category, image, sku, status, price, quantity, name, ...rest } = body;
+
+        console.log('body', body);
 
         const updateData: any = {
             ...rest,
@@ -91,7 +93,7 @@ export async function PUT(
         if (quantity !== undefined) updateData.stock_quantity = quantity;
         if (sku !== undefined) updateData.sku = sku;
         if (status !== undefined) updateData.is_active = status === 'active';
-        if (image !== undefined) updateData.image_url = image;
+        if (image !== undefined) updateData.images = image ? [image] : [];
 
         // Handle category lookup if provided
         if (category !== undefined) {

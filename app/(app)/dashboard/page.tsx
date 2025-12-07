@@ -7,9 +7,7 @@ import { TrendingUp, TrendingDown, DollarSign, ShoppingCart, Users, Package, Ale
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts"
 import { DashboardSkeleton } from "@/components/shared/loading-skeleton"
 import { ErrorState } from "@/components/shared/error-state"
-import { useERPDashboardStats } from "@/hooks/erp/useERPDashboardStats"
-import { createClientComponentClient } from "@supabase/auth-helpers-nextjs"
-import { useEffect } from "react"
+import { useDashboardStats } from "@/hooks/use-dashboard"
 import { useTenant } from "@/context/tenant-context"
 
 // ... [Keep your existing fallback data constants here: fallbackRevenueData, sparklineData, etc.] ...
@@ -50,12 +48,11 @@ const fallbackLowStockProducts = [
 ]
 
 export default function DashboardPage() {
-  const { data: erpData, isLoading, error } = useERPDashboardStats()
+  const { tenantId } = useTenant()
+  const { data: dashboardResponse, isLoading, error } = useDashboardStats()
 
-  const { tenantId } = useTenant();
-
-  console.log('tenantId from dashboard page', tenantId);
-  // --------------------------------------------------------
+  console.log('tenantId from dashboard page', tenantId)
+  console.log('Dashboard data:', dashboardResponse)
 
   if (isLoading) {
     return <DashboardSkeleton />
@@ -65,18 +62,17 @@ export default function DashboardPage() {
     return <ErrorState onRetry={() => window.location.reload()} />
   }
 
-  // Get the first row of data if available
-  const stats = erpData?.[0] || {}
+  const stats = dashboardResponse?.data || {}
 
   const dashboardData = {
-    todayRevenue: stats.todayRevenue || 7245.89,
-    ordersCount: stats.ordersCount || 142,
-    customersCount: 2847,
-    avgOrderValue: 89.42,
-    revenueGrowth: 12.5,
-    ordersGrowth: 8.2,
-    customersGrowth: 201,
-    aovGrowth: -3.1,
+    todayRevenue: stats.today_revenue || 7245.89,
+    ordersCount: stats.orders_count || 142,
+    customersCount: stats.customers_count || 2847,
+    avgOrderValue: stats.avg_order_value || 89.42,
+    revenueGrowth: stats.revenue_growth || 12.5,
+    ordersGrowth: stats.orders_growth || 8.2,
+    customersGrowth: stats.customers_growth || 201,
+    aovGrowth: stats.aov_growth || -3.1,
   }
 
   // Use API data if available, otherwise fallbacks

@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useCreateProduct } from '@/hooks/use-products';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 import {
     Form,
     FormControl,
@@ -22,6 +23,8 @@ const formSchema = z.object({
     description_en: z.string().optional(),
     price: z.coerce.number().min(0, 'Price must be positive'),
     stock_quantity: z.coerce.number().int().min(0, 'Stock must be non-negative'),
+    category: z.string().min(1, 'Category is required'),
+    image_url: z.string().url('Must be a valid URL').optional(),
 });
 
 import { useTenant } from '@/context/tenant-context';
@@ -46,11 +49,14 @@ export function ProductForm({ tenantId: propTenantId, onSuccess }: ProductFormPr
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema) as any,
+        mode: 'onChange',
         defaultValues: {
             name_en: '',
             description_en: '',
             price: 0,
             stock_quantity: 0,
+            category: '',
+            image_url: '',
         },
     });
 
@@ -66,15 +72,19 @@ export function ProductForm({ tenantId: propTenantId, onSuccess }: ProductFormPr
                 name: values.name_en,
                 price: values.price,
                 quantity: values.stock_quantity,
-                status: 'active', // default status
+                category: values.category,
+                status: 'active' as const, // default status
+                image: values.image_url,
             };
             await createProduct.mutateAsync({
                 tenantId,
                 product: payload,
             });
             form.reset();
+            toast.success('Product created successfully');
             onSuccess?.();
         } catch (error) {
+            toast.error('Failed to create product');
             console.error('Failed to create product:', error);
         }
     }
@@ -89,12 +99,27 @@ export function ProductForm({ tenantId: propTenantId, onSuccess }: ProductFormPr
                         <FormItem>
                             <FormLabel>Product Name</FormLabel>
                             <FormControl>
-                                <Input placeholder="Product Name" {...field} />
+                                <Input placeholder="Product Name" autoFocus {...field} />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
                     )}
                 />
+
+                <FormField
+                    control={form.control}
+                    name="category"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Category</FormLabel>
+                            <FormControl>
+                                <Input placeholder="Category" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+
                 <FormField
                     control={form.control}
                     name="description_en"
@@ -135,12 +160,28 @@ export function ProductForm({ tenantId: propTenantId, onSuccess }: ProductFormPr
                             </FormItem>
                         )}
                     />
+                    {/* Image URL field */}
+                    <FormField
+                        control={form.control}
+                        name="image_url"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Image URL</FormLabel>
+                                <FormControl>
+                                    <Input placeholder="https://example.com/image.jpg" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
                 </div>
-                <Button type="submit" className="w-full" disabled={createProduct.isPending}>
+                <Button type="submit" className="w-full" disabled={!form.formState.isValid || createProduct.isPending}>
                     {createProduct.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Create Product
                 </Button>
+                {/* Reset button */}
+                <Button type="button" variant="outline" className="w-full mt-2" onClick={() => form.reset()}>Reset</Button>
             </form>
-        </Form>
+        </Form >
     );
 }

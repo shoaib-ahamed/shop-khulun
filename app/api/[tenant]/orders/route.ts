@@ -37,6 +37,8 @@ export async function GET(
 
         const { data, error, count } = await query;
 
+        console.log("order data: ", {data})
+
         if (error) throw error;
 
         return NextResponse.json({

@@ -8,6 +8,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, queryKeys } from '@/lib/react-query';
 import { toast } from 'sonner';
+import { Product, CreateProductPayload } from '@/types/product';
 
 // Get all products
 export function useProducts(tenantId: string, filters?: Record<string, any>) {
@@ -45,14 +46,14 @@ export function useCreateProduct() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ tenantId, product }: { tenantId: string; product: any }) =>
+    // UI passes { tenantId, product }
+    mutationFn: ({ tenantId, product }: { tenantId: string; product: CreateProductPayload }) =>
       api.products.create(tenantId, product),
     onMutate: async ({ tenantId, product }) => {
       // Cancel outgoing refetches
-      console.log('tenantId', tenantId);
       await queryClient.cancelQueries({ queryKey: queryKeys.products.all(tenantId) });
 
-      // Snapshot the previous value
+      // Snapshot previous value
       const previousProducts = queryClient.getQueryData(queryKeys.products.all(tenantId));
 
       // Optimistically update
@@ -75,20 +76,12 @@ export function useCreateProduct() {
 }
 
 // Update product
-export function useUpdateProduct() {
+export function useUpdateProduct(tenantId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      tenantId,
-      id,
-      updates,
-    }: {
-      tenantId: string;
-      id: string;
-      updates: any;
-    }) => api.products.update(tenantId, id, updates),
-    onMutate: async ({ tenantId, id, updates }) => {
+    mutationFn: ({ id, updates }: { id: string; updates: any }) => api.products.update(tenantId, id, updates),
+    onMutate: async ({ id, updates }) => {
       // Cancel outgoing refetches
       await queryClient.cancelQueries({ queryKey: queryKeys.products.details(tenantId, id) });
       await queryClient.cancelQueries({ queryKey: queryKeys.products.all(tenantId) });
@@ -106,15 +99,33 @@ export function useUpdateProduct() {
     },
     onError: (err, variables, context) => {
       queryClient.setQueryData(
-        queryKeys.products.details(variables.tenantId, variables.id),
+        queryKeys.products.details(tenantId, variables.id),
         context?.previousProduct
       );
       toast.error('Failed to update product');
     },
     onSuccess: (data, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.products.details(variables.tenantId, variables.id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.products.all(variables.tenantId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.products.details(tenantId, variables.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.products.all(tenantId) });
       toast.success('Product updated successfully');
     },
   });
 }
+
+// Delete product
+export function useDeleteProduct(tenantId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => api.products.delete(tenantId, id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.products.all(tenantId) });
+      queryClient.invalidateQueries({ queryKey: ['dashboardStats'] });
+      toast.success('Product deleted successfully');
+    },
+    onError: () => {
+      toast.error('Failed to delete product');
+    }
+  });
+}
+

@@ -1,8 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useERPProducts } from "@/hooks/erp/useERPProducts"
-import { useDeleteProduct, useCreateProduct, useUpdateProduct, Product } from "@/hooks/queries/useProducts"
+import { Product } from "@/types/product"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
@@ -16,6 +15,8 @@ import { ErrorState } from "@/components/shared/error-state"
 import { EmptyState } from "@/components/shared/empty-state"
 import { Package } from "lucide-react"
 import { useTenant } from "@/context/tenant-context"
+import { ProductList } from "@/components/products/product-list"
+import { useProducts, useCreateProduct, useUpdateProduct, useDeleteProduct } from "@/hooks/use-products"
 
 export default function ProductsPage() {
   const { tenantId } = useTenant()
@@ -27,14 +28,16 @@ export default function ProductsPage() {
   const [search, setSearch] = React.useState("")
   const [category, setCategory] = React.useState("all")
 
-  // React Query hooks
-  // PowerSync hook
-  const { data: productsData, isLoading, error } = useERPProducts()
+  // Use useProducts hook to fetch products
+  const { data: productsResponse, isLoading, error } = useProducts(tenantId!)
   const deleteProduct = useDeleteProduct(tenantId!)
-  const createProduct = useCreateProduct(tenantId!)
+  const createProduct = useCreateProduct()
   const updateProduct = useUpdateProduct(tenantId!)
 
-  const allProducts = (productsData as Product[]) || []
+  // Extract products from response
+  const allProducts = productsResponse?.products || []
+
+  // console.log('Products data:', { allProducts, isLoading, error })
 
   // Client-side filtering
   const filteredProducts = allProducts.filter(product => {
@@ -69,10 +72,12 @@ export default function ProductsPage() {
 
   const handleSaveProduct = async (productData: Partial<Product>) => {
     try {
+
+      console.log("from save product", productData)
       if (selectedProduct) {
-        await updateProduct.mutateAsync({ id: selectedProduct.id, data: productData })
+        await updateProduct.mutateAsync({ id: selectedProduct.id, updates: productData })
       } else {
-        await createProduct.mutateAsync(productData as any)
+        await createProduct.mutateAsync({ tenantId: tenantId!, product: productData as any })
       }
       setIsModalOpen(false)
     } catch (error) {
@@ -101,6 +106,8 @@ export default function ProductsPage() {
     )
   }
 
+  console.log("selected product: ", selectedProduct)
+
   return (
     <>
       <div className="space-y-6">
@@ -117,6 +124,8 @@ export default function ProductsPage() {
             পণ্য যোগ করুন (Add Product)
           </Button>
         </div>
+
+        ÷
 
         {/* Filters and Actions */}
         <Card>
@@ -372,6 +381,10 @@ export default function ProductsPage() {
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
         onSave={handleSaveProduct}
+        onDelete={async (id) => {
+          await handleDeleteProduct(id)
+          setIsModalOpen(false)
+        }}
       />
     </>
   )

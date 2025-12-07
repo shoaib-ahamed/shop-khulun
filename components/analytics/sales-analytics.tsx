@@ -9,7 +9,7 @@ import { PaymentMethodsChart } from "./charts/payment-methods-chart"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { useState } from "react"
-import { useERPAnalytics } from "@/hooks/erp/useERPAnalytics"
+import { useDashboardStats } from "@/hooks/use-dashboard"
 import Skeleton from "react-loading-skeleton"
 import "react-loading-skeleton/dist/skeleton.css"
 
@@ -28,12 +28,13 @@ export function SalesAnalytics({ dateRange }: SalesAnalyticsProps) {
   else if (dateRange === '90d') startDate.setDate(startDate.getDate() - 90)
   const startDateStr = startDate.toISOString().split('T')[0]
 
-  const { data: analyticsData, isLoading } = useERPAnalytics()
+  const { data: dashboardData, isLoading } = useDashboardStats()
 
-  const revenueTrend = analyticsData?.map((d: any) => ({
-    date: d.date,
-    value: Number(d.total_sales) || 0
-  })) || []
+  // Create revenue trend data from dashboard stats
+  const revenueTrend = dashboardData?.data ? [{
+    date: new Date().toISOString().split('T')[0],
+    value: Number(dashboardData.data.today_revenue) || 0
+  }] : []
 
   const data = {
     revenue_trend: revenueTrend,

@@ -1,7 +1,6 @@
 "use client"
 import React from "react"
-import { useERPCustomers } from "@/hooks/erp/useERPCustomers"
-import { Customer } from "@/hooks/queries/useCustomers"
+import { useCustomers } from "@/hooks/use-customers"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -12,16 +11,20 @@ import { CustomerCardSkeleton } from "@/components/shared/loading-skeleton"
 import { ErrorState } from "@/components/shared/error-state"
 import { EmptyState } from "@/components/shared/empty-state"
 import { Users } from "lucide-react"
+import { useTenant } from "@/context/tenant-context"
 
 export default function CustomersPage() {
+  const { tenantId } = useTenant()
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState("")
 
   // React Query hooks
-  // PowerSync hook
-  const { data: customersData, isLoading, error } = useERPCustomers()
+  const { data: customersResponse, isLoading, error } = useCustomers(tenantId!)
 
-  const allCustomers = (customersData as Customer[]) || []
+  console.log({customersResponse})
+
+  // Extract customers from response
+  const allCustomers = customersResponse?.customers || []
 
   // Client-side filtering
   const filteredCustomers = allCustomers.filter(customer =>
@@ -29,6 +32,8 @@ export default function CustomersPage() {
     customer.name.toLowerCase().includes(search.toLowerCase()) ||
     (customer.email?.toLowerCase().includes(search.toLowerCase()) || false)
   )
+
+  console.log({filteredCustomers})
 
   const totalCustomers = filteredCustomers.length
   const customers = filteredCustomers.slice((page - 1) * 10, page * 10)
